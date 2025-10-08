@@ -47,6 +47,11 @@
             cursor: not-allowed;
         }
 
+        #status {
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
         pre {
             background: #f4f4f4;
             padding: 1rem;
@@ -67,6 +72,8 @@
 
     <button id="submit-button" disabled>Send to Model</button>
 
+    <p id="status">No file chosen.</p>
+
     <h2>Result</h2>
     <pre id="result">No result yet.</pre>
 
@@ -76,6 +83,7 @@
         const selectButton = document.getElementById("select-button");
         const submitButton = document.getElementById("submit-button");
         const resultBox = document.getElementById("result");
+        const statusText = document.getElementById("status");
 
         let selectedFile = null;
 
@@ -86,13 +94,15 @@
         function handleFile(file) {
             if (!file || file.type !== "image/jpeg") {
                 setResult("Please choose a JPEG image.");
+                statusText.textContent = "Invalid file. Please use a JPEG.";
                 selectedFile = null;
                 submitButton.disabled = true;
                 return;
             }
             selectedFile = file;
             submitButton.disabled = false;
-            setResult(`Ready to upload: ${file.name}`);
+            statusText.textContent = `Selected: ${file.name}`;
+            setResult("Ready to upload.");
         }
 
         dropArea.addEventListener("click", () => fileInput.click());
@@ -128,6 +138,7 @@
             }
 
             submitButton.disabled = true;
+            statusText.textContent = "Uploading...";
             setResult("Uploading...");
 
             const formData = new FormData();
@@ -145,8 +156,10 @@
                 }
 
                 const data = await response.json();
+                statusText.textContent = "Upload complete.";
                 setResult(JSON.stringify(data, null, 2));
             } catch (error) {
+                statusText.textContent = "Upload failed.";
                 setResult(`Error: ${error.message}`);
             } finally {
                 submitButton.disabled = false;
