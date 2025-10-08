@@ -2,3 +2,6 @@ transformers
 torch
 accelerate
 pillow
+fastapi
+uvicorn
+python-multipart
