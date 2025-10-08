@@ -61,6 +61,34 @@ def load_prompt() -> str:
     return DEFAULT_PROMPT
 
 
+def resolve_port(default: int = 8000) -> int:
+    port_env = os.getenv("PORT")
+    if port_env:
+        try:
+            port_value = int(port_env)
+        except ValueError as exc:
+            raise ValueError(f"Invalid PORT environment value: {port_env}") from exc
+        if not (0 < port_value < 65536):
+            raise ValueError(f"PORT must be between 1 and 65535, got {port_value}")
+        return port_value
+
+    env_path = Path(__file__).resolve().parent / ".env"
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("PORT="):
+                candidate = line.split("=", 1)[1].strip().strip('"').strip("'")
+                if not candidate:
+                    break
+                try:
+                    port_value = int(candidate)
+                except ValueError as exc:
+                    raise ValueError(f"Invalid PORT value in .env: {candidate}") from exc
+                if not (0 < port_value < 65536):
+                    raise ValueError(f"PORT in .env must be between 1 and 65535, got {port_value}")
+                return port_value
+    return default
+
+
 @app.post("/predict")
 async def predict(image: UploadFile = File(..., description="JPEG image upload")) -> Dict[str, str]:
     if image.content_type not in {"image/jpeg", "image/jpg"}:
@@ -91,4 +119,4 @@ def landing_page() -> FileResponse:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=resolve_port())

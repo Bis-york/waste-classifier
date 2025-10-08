@@ -7,7 +7,7 @@ Usage:
 The script will:
     1. Create a local virtual environment under .autovenv/ if missing.
     2. Install/upgrade dependencies from requirements.txt when needed.
-    3. Launch the FastAPI server via uvicorn on 0.0.0.0:8000.
+    3. Launch the FastAPI server via uvicorn on 0.0.0.0:<PORT> (default 8000).
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from server import resolve_port
 
 BASE_DIR = Path(__file__).resolve().parent
 VENV_DIR = BASE_DIR / ".autovenv"
@@ -63,8 +64,8 @@ def _install_dependencies(python_bin: Path) -> None:
     MARKER_FILE.write_text(_requirements_hash())
 
 
-def _launch_server(python_bin: Path) -> None:
-    print("[bootstrap] Starting server on http://127.0.0.1:8000 ...")
+def _launch_server(python_bin: Path, port: int) -> None:
+    print(f"[bootstrap] Starting server on http://127.0.0.1:{port} ...")
     subprocess.check_call(
         [
             str(python_bin),
@@ -74,7 +75,7 @@ def _launch_server(python_bin: Path) -> None:
             "--host",
             "0.0.0.0",
             "--port",
-            "8000",
+            str(port),
         ]
     )
 
@@ -94,7 +95,12 @@ def main() -> None:
     else:
         print("[bootstrap] Dependencies already satisfied.")
 
-    _launch_server(python_bin)
+    try:
+        port = resolve_port()
+    except ValueError as exc:
+        raise SystemExit(f"[bootstrap] {exc}") from exc
+
+    _launch_server(python_bin, port)
 
 
 if __name__ == "__main__":

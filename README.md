@@ -16,7 +16,7 @@ run_server.bat    # Windows
 ./run_server.sh   # macOS/Linux (make executable with chmod +x run_server.sh)
 ```
 
-The script creates `.autovenv/`, installs `requirements.txt` if needed, then runs `uvicorn server:app` on `http://127.0.0.1:8000`.
+The script creates `.autovenv/`, installs `requirements.txt` if needed, then runs `uvicorn server:app` on `http://127.0.0.1:<PORT>` (default `8000`).
 
 ### Docker
 
@@ -38,6 +38,7 @@ The response is JSON describing the dominant item and category.
 ### Configuration
 
 - Default prompt is embedded in `server.py`. Override with `PROMPT` environment variable or `.env` file.
+- Listening port defaults to 8000; set `PORT` in the environment or `.env` to change it.
 - Model weights download automatically the first time; cached in the user’s Hugging Face cache.
 
 ### Shutdown
