@@ -53,7 +53,7 @@ def load_prompt() -> str:
     if prompt_env:
         return prompt_env.strip()
 
-    env_path = Path(__file__).resolve().parents[1] / ".env"
+    env_path = Path(__file__).resolve().parent / ".env"
     if env_path.exists():
         for line in env_path.read_text(encoding="utf-8").splitlines():
             if line.startswith("PROMPT="):
