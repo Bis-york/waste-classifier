@@ -21,7 +21,7 @@ from pathlib import Path
 from server import resolve_port
 
 BASE_DIR = Path(__file__).resolve().parent
-VENV_DIR = BASE_DIR / ".autovenv"
+VENV_DIR = BASE_DIR / ".venv"
 REQUIREMENTS_FILE = BASE_DIR / "requirements.txt"
 MARKER_FILE = VENV_DIR / ".deps_hash"
 
