@@ -3,166 +3,341 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Waste Classifier Demo</title>
+    <title>Waste Classifier - Camera</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: sans-serif;
-            margin: 2rem;
-            line-height: 1.5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 2rem;
+            background: #6b7280;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
         }
 
         h1 {
-            margin-bottom: 1rem;
-        }
-
-        #drop-area {
-            border: 2px dashed #999;
-            border-radius: 8px;
-            padding: 2rem;
+            color: #333;
             text-align: center;
-            color: #555;
-            margin-bottom: 1.5rem;
+            margin-bottom: 0.5rem;
         }
 
-        #drop-area.dragover {
-            border-color: #2b7cff;
-            color: #2b7cff;
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 2rem;
         }
 
-        #file-input {
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 0 auto 1.5rem;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #video, #canvas {
+            width: 100%;
+            display: block;
+        }
+
+        #canvas {
             display: none;
         }
 
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
         button {
-            padding: 0.6rem 1.2rem;
+            padding: 0.75rem 1.5rem;
             border: none;
-            border-radius: 4px;
-            background: #2b7cff;
-            color: #fff;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
             cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         button:disabled {
-            background: #aaa;
+            background: #ccc;
             cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        #capture-btn {
+            background: #10b981;
+            color: white;
+        }
+
+        #capture-btn:hover:not(:disabled) {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+
+        #retake-btn {
+            background: #f59e0b;
+            color: white;
+        }
+
+        #retake-btn:hover:not(:disabled) {
+            background: #d97706;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
         }
 
         #status {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        #status.processing {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        #status.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        #status.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .result-section {
+            margin-top: 2rem;
+        }
+
+        .result-section h2 {
+            color: #333;
             margin-bottom: 1rem;
+        }
+
+        #result {
+            background: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1.5rem;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            color: #1f2937;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .result-highlight {
+            background: #fef3c7;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
             font-weight: 600;
         }
 
-        pre {
-            background: #f4f4f4;
-            padding: 1rem;
-            border-radius: 4px;
-            overflow-x: auto;
+        @media (max-width: 640px) {
+            body {
+                padding: 1rem;
+            }
+
+            .container {
+                padding: 1.5rem;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
         }
     </style>
 </head>
 <body>
-    <h1>Waste Classifier Demo</h1>
-    <p>Select or drop a JPEG image to classify the dominant item.</p>
+    <div class="container">
+        <h1>♻️ Waste Classifier</h1>
+        <p class="subtitle">Use your camera to classify waste items instantly</p>
 
-    <div id="drop-area">
-        <p>Drop JPEG here or click to choose a file.</p>
-        <input id="file-input" type="file" accept="image/jpeg" />
-        <button id="select-button">Choose JPEG</button>
+        <div class="camera-container">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="controls">
+            <button id="capture-btn">Take Photo</button>
+            <button id="retake-btn" style="display: none;">Retake Photo</button>
+        </div>
+
+        <div id="status">Point camera at waste item and take photo</div>
+
+        <div class="result-section">
+            <h2>Classification Result</h2>
+            <div id="result">No result yet. Take a photo to classify waste.</div>
+        </div>
     </div>
 
-    <button id="submit-button" disabled>Send to Model</button>
-
-    <p id="status">No file chosen.</p>
-
-    <h2>Result</h2>
-    <pre id="result">No result yet.</pre>
-
     <script>
-        const dropArea = document.getElementById("drop-area");
-        const fileInput = document.getElementById("file-input");
-        const selectButton = document.getElementById("select-button");
-        const submitButton = document.getElementById("submit-button");
-        const resultBox = document.getElementById("result");
-        const statusText = document.getElementById("status");
+        // Hardcoded API endpoint
+        const API_ENDPOINT = 'https://your-api.com/predict';
 
-        let selectedFile = null;
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('capture-btn');
+        const retakeBtn = document.getElementById('retake-btn');
+        const statusDiv = document.getElementById('status');
+        const resultDiv = document.getElementById('result');
 
-        function setResult(message) {
-            resultBox.textContent = message;
+        let stream = null;
+
+        function updateStatus(message, type = '') {
+            statusDiv.textContent = message;
+            statusDiv.className = type;
         }
 
-        function handleFile(file) {
-            if (!file || file.type !== "image/jpeg") {
-                setResult("Please choose a JPEG image.");
-                statusText.textContent = "Invalid file. Please use a JPEG.";
-                selectedFile = null;
-                submitButton.disabled = true;
-                return;
+        function setResult(message, isJSON = false) {
+            if (isJSON) {
+                resultDiv.innerHTML = formatJSON(message);
+            } else {
+                resultDiv.textContent = message;
             }
-            selectedFile = file;
-            submitButton.disabled = false;
-            statusText.textContent = `Selected: ${file.name}`;
-            setResult("Ready to upload.");
         }
 
-        dropArea.addEventListener("click", () => fileInput.click());
-        selectButton.addEventListener("click", (event) => {
-            event.stopPropagation();
-            fileInput.click();
-        });
+        function formatJSON(data) {
+            const itemName = data.item_name || data.result?.item_name || 'Unknown';
+            const category = data.category || data.result?.category || 'Unknown';
+            
+            return `
+<strong>Item:</strong> <span class="result-highlight">${itemName}</span>
+<strong>Category:</strong> <span class="result-highlight">${category}</span>
 
-        fileInput.addEventListener("change", (event) => {
-            handleFile(event.target.files[0]);
-        });
+Full JSON Response:
+${JSON.stringify(data, null, 2)}
+            `.trim();
+        }
 
-        dropArea.addEventListener("dragover", (event) => {
-            event.preventDefault();
-            dropArea.classList.add("dragover");
-        });
-
-        dropArea.addEventListener("dragleave", () => {
-            dropArea.classList.remove("dragover");
-        });
-
-        dropArea.addEventListener("drop", (event) => {
-            event.preventDefault();
-            dropArea.classList.remove("dragover");
-            const file = event.dataTransfer.files[0];
-            handleFile(file);
-        });
-
-        submitButton.addEventListener("click", async () => {
-            if (!selectedFile) {
-                setResult("No file selected.");
-                return;
-            }
-
-            submitButton.disabled = true;
-            statusText.textContent = "Uploading...";
-            setResult("Uploading...");
-
-            const formData = new FormData();
-            formData.append("image", selectedFile);
-
+        async function startCamera() {
+            if (stream) return; // Already started
+            
             try {
-                const response = await fetch("/predict", {
-                    method: "POST",
-                    body: formData,
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
                 });
-
-                if (!response.ok) {
-                    const errorText = await response.text();
-                    throw new Error(`${response.status}: ${errorText}`);
-                }
-
-                const data = await response.json();
-                statusText.textContent = "Upload complete.";
-                setResult(JSON.stringify(data, null, 2));
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                canvas.style.display = 'none';
+                retakeBtn.style.display = 'none';
+                
+                updateStatus('Point camera at waste item and take photo', '');
             } catch (error) {
-                statusText.textContent = "Upload failed.";
-                setResult(`Error: ${error.message}`);
-            } finally {
-                submitButton.disabled = false;
+                updateStatus(`Camera error: ${error.message}`, 'error');
+                console.error('Camera access error:', error);
+            }
+        }
+
+        async function captureAndProcess() {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            // Show captured image
+            video.style.display = 'none';
+            canvas.style.display = 'block';
+            captureBtn.style.display = 'none';
+            retakeBtn.style.display = 'inline-block';
+
+            updateStatus('Processing image...', 'processing');
+
+            // Convert canvas to blob
+            canvas.toBlob(async (blob) => {
+                const formData = new FormData();
+                formData.append('image', blob, 'capture.jpg');
+
+                try {
+                    const response = await fetch(API_ENDPOINT, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`Server error: ${response.status} - ${errorText}`);
+                    }
+
+                    const data = await response.json();
+                    
+                    // Parse the result if it's nested or stringified JSON
+                    let parsedResult = data;
+                    if (data.result && typeof data.result === 'string') {
+                        try {
+                            parsedResult = JSON.parse(data.result);
+                        } catch (e) {
+                            parsedResult = data;
+                        }
+                    } else if (data.result && typeof data.result === 'object') {
+                        parsedResult = data.result;
+                    }
+
+                    updateStatus('Classification complete!', 'success');
+                    setResult(parsedResult, true);
+                } catch (error) {
+                    updateStatus(`Error: ${error.message}`, 'error');
+                    setResult(`Failed to process image: ${error.message}`);
+                    console.error('Processing error:', error);
+                }
+            }, 'image/jpeg', 0.95);
+        }
+
+        function retakePhoto() {
+            video.style.display = 'block';
+            canvas.style.display = 'none';
+            captureBtn.style.display = 'inline-block';
+            retakeBtn.style.display = 'none';
+            
+            updateStatus('Point camera at waste item and take photo', '');
+        }
+
+        // Auto-start camera on page load
+        startCamera();
+
+        captureBtn.addEventListener('click', captureAndProcess);
+        retakeBtn.addEventListener('click', retakePhoto);
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
             }
         });
     </script>
